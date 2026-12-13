@@ -237,6 +237,21 @@ button,input,select{font:inherit}
   <button id="stClose">Cerrar</button>
 </div></div>
 
+<div id="accountOverlay" style="position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:linear-gradient(180deg,#79a6ff 0%,#bfe3ff 55%,#7ec850 56%,#5da33c 100%);padding:16px">
+  <div class="overlay-panel" style="width:min(430px,94vw);text-align:center">
+    <h2 style="font-size:30px;margin:4px 0">⛏️ CUBICWORLD</h2>
+    <p style="font-size:15px">👤 Crea tu cuenta para jugar.<br>Tu nombre se verá en el multijugador.</p>
+    <input id="accUser" maxlength="14" placeholder="✏️ Nombre de usuario" autocomplete="username"
+      style="width:100%;font-size:17px;padding:12px;margin:6px 0">
+    <input id="accPass" type="password" maxlength="40" placeholder="🔒 Contraseña" autocomplete="current-password"
+      style="width:100%;font-size:17px;padding:12px;margin:6px 0">
+    <p id="accStatus" style="color:#ffd84a;font-weight:800;min-height:22px"></p>
+    <button id="accCreateBtn" style="font-size:18px;padding:15px;background:#3f9e24">✨ Crear cuenta y jugar</button>
+    <button id="accLoginBtn" style="font-size:17px;padding:14px">▶️ Ya tengo cuenta · Entrar</button>
+    <button id="accGuestBtn" style="font-size:14px;background:#3a3f47">👀 Jugar como invitado</button>
+    <p style="font-size:12px;opacity:.85">Tu cuenta se guarda solo en este teléfono. Sin correo, sin internet.</p>
+  </div>
+</div>
 <div id="menu">
   <div class="java-header">
     <h1 class="java-title">CUBICWORLD</h1>
@@ -3153,8 +3168,79 @@ function mpStatus(t){const el=$("mpStatus");if(el)el.textContent=t}
 function mpMyName(){return mpCleanName($("mpName").value||"Santiago")}
 try{$("mpName").value=localStorage.getItem("cubos:mpName")||"Santiago"}catch(e){}
 $("mpName").onchange=()=>{try{localStorage.setItem("cubos:mpName",mpMyName())}catch(e){}};
-function mpEncode(obj){return btoa(unescape(encodeURIComponent(JSON.stringify(obj))))}
-function mpDecode(str){return JSON.parse(decodeURIComponent(escape(atob(str.trim()))))}
+// Código cortito: solo lo esencial de la conexión, en binario compacto
+function mpEncode(desc){
+  try{
+    const sdp=desc.sdp;
+    const ufrag=(sdp.match(/a=ice-ufrag:(\S+)/)||[])[1]||"";
+    const pwd=(sdp.match(/a=ice-pwd:(\S+)/)||[])[1]||"";
+    const fp=((sdp.match(/a=fingerprint:sha-256 ([0-9A-F:]+)/i)||[])[1]||"")
+      .replace(/:/g,"");
+    const cands=[];
+    sdp.split("\n").forEach(line=>{
+      const m=line.match(/a=candidate:\S+ 1 udp \d+ (\d+\.\d+\.\d+\.\d+) (\d+) typ (host|srflx)/);
+      if(m)cands.push({ip:m[1],port:+m[2],srflx:m[3]==="srflx"});
+    });
+    const bytes=[];
+    const pushStr=t=>{bytes.push(t.length);for(const ch of t)bytes.push(ch.charCodeAt(0))};
+    bytes.push(desc.type==="offer"?1:2);
+    pushStr(ufrag);pushStr(pwd);
+    for(let i=0;i<fp.length;i+=2)bytes.push(parseInt(fp.substr(i,2),16));
+    const keep=cands.slice(0,4);
+    bytes.push(keep.length);
+    keep.forEach(c=>{
+      c.ip.split(".").forEach(n=>bytes.push(+n));
+      bytes.push(c.port>>8,c.port&255,c.srflx?1:0);
+    });
+    let bin="";bytes.forEach(b=>bin+=String.fromCharCode(b));
+    const code="CW-"+btoa(bin).replace(/\+/g,"~").replace(/\//g,"_").replace(/=+$/,"");
+    return code.replace(/(.{6})(?=.)/g,"$1-");
+  }catch(e){
+    return btoa(unescape(encodeURIComponent(JSON.stringify(desc))));
+  }
+}
+function mpDecode(str){
+  str=str.trim().replace(/\s+/g,"");
+  if(!str.startsWith("CW-"))
+    return JSON.parse(decodeURIComponent(escape(atob(str))));
+  const b64=str.slice(3).replace(/-/g,"").replace(/~/g,"+").replace(/_/g,"/");
+  const bin=atob(b64+"=".repeat((4-b64.length%4)%4));
+  const bytes=[...bin].map(ch=>ch.charCodeAt(0));
+  let i=0;
+  const type=bytes[i++]===1?"offer":"answer";
+  const readStr=()=>{const n=bytes[i++];let t="";
+    for(let k=0;k<n;k++)t+=String.fromCharCode(bytes[i++]);return t};
+  const ufrag=readStr(),pwd=readStr();
+  let fp="";
+  for(let k=0;k<32;k++)fp+=bytes[i++].toString(16).padStart(2,"0").toUpperCase()+(k<31?":":"");
+  const nCand=bytes[i++];
+  let candLines="";
+  for(let k=0;k<nCand;k++){
+    const ip=[bytes[i++],bytes[i++],bytes[i++],bytes[i++]].join(".");
+    const port=(bytes[i++]<<8)|bytes[i++];
+    const srflx=bytes[i++]===1;
+    candLines+="a=candidate:"+(k+1)+" 1 udp "+(srflx?1677729535:2122260223)+
+      " "+ip+" "+port+" typ "+(srflx?"srflx raddr 0.0.0.0 rport 0":"host")+
+      " generation 0\r\n";
+  }
+  const sdp="v=0\r\n"+
+    "o=- 4611731400430051336 2 IN IP4 127.0.0.1\r\n"+
+    "s=-\r\nt=0 0\r\n"+
+    "a=group:BUNDLE 0\r\n"+
+    "a=extmap-allow-mixed\r\n"+
+    "a=msid-semantic: WMS\r\n"+
+    "m=application 9 UDP/DTLS/SCTP webrtc-datachannel\r\n"+
+    "c=IN IP4 0.0.0.0\r\n"+candLines+
+    "a=ice-ufrag:"+ufrag+"\r\n"+
+    "a=ice-pwd:"+pwd+"\r\n"+
+    "a=ice-options:trickle\r\n"+
+    "a=fingerprint:sha-256 "+fp+"\r\n"+
+    "a=setup:"+(type==="offer"?"actpass":"active")+"\r\n"+
+    "a=mid:0\r\n"+
+    "a=sctp-port:5000\r\n"+
+    "a=max-message-size:262144\r\n";
+  return {type,sdp};
+}
 function mpSend(obj){
   if(mpDC&&mpDC.readyState==="open"){
     try{mpDC.send(JSON.stringify(obj))}catch(e){}
@@ -3303,6 +3389,62 @@ function mpDisconnect(quiet){
   if(mpRemote)mpRemote.visible=false;
   if(!quiet)mpStatus("Sin conexión");
 }
+// ===== Cuentas de CubicWorld (locales, en este teléfono) =====
+async function accHash(text){
+  try{
+    const buf=await crypto.subtle.digest("SHA-256",
+      new TextEncoder().encode("cubicworld:"+text));
+    return [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,"0")).join("");
+  }catch(e){
+    let h=0;for(const ch of text)h=(h*31+ch.charCodeAt(0))>>>0;
+    return "h"+h;
+  }
+}
+function accAccounts(){
+  try{return JSON.parse(localStorage.getItem("cubos:accounts")||"{}")}catch(e){return{}}
+}
+function accEnter(name){
+  try{
+    localStorage.setItem("cubos:session",name);
+    localStorage.setItem("cubos:mpName",name);
+  }catch(e){}
+  $("mpName").value=name;
+  $("accountOverlay").style.display="none";
+  showToast("👋 ¡Hola, "+name+"! A jugar ⛏️");
+}
+$("accCreateBtn").onclick=async()=>{
+  const user=$("accUser").value.trim(),pass=$("accPass").value;
+  if(user.length<3){$("accStatus").textContent="⚠️ Tu nombre necesita al menos 3 letras";return}
+  if(pass.length<4){$("accStatus").textContent="⚠️ Tu contraseña necesita al menos 4 letras o números";return}
+  const accounts=accAccounts();
+  if(accounts[user.toLowerCase()]){
+    $("accStatus").textContent="⚠️ Ese nombre ya existe. Toca «Ya tengo cuenta» para entrar.";
+    return;
+  }
+  accounts[user.toLowerCase()]={name:user,pass:await accHash(pass)};
+  try{localStorage.setItem("cubos:accounts",JSON.stringify(accounts))}catch(e){}
+  accEnter(user);
+};
+$("accLoginBtn").onclick=async()=>{
+  const user=$("accUser").value.trim(),pass=$("accPass").value;
+  const acc=accAccounts()[user.toLowerCase()];
+  if(!acc){$("accStatus").textContent="⚠️ No existe esa cuenta. Créala con el botón verde ✨";return}
+  if(acc.pass!==await accHash(pass)){
+    $("accStatus").textContent="🔒 Contraseña incorrecta. Inténtalo otra vez.";
+    return;
+  }
+  accEnter(acc.name);
+};
+$("accGuestBtn").onclick=()=>accEnter("Invitado"+Math.floor(100+Math.random()*900));
+(function accInit(){
+  let session=null;
+  try{session=localStorage.getItem("cubos:session")}catch(e){}
+  if(session){
+    $("mpName").value=session;
+  }else{
+    $("accountOverlay").style.display="flex";
+  }
+})();
 $("mpHostBtn").onclick=async()=>{
   if(!cur){mpStatus("⚠️ Primero entra a tu mundo y luego crea la partida desde pausa");return}
   try{
