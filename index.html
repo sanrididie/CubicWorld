@@ -3280,7 +3280,7 @@ function mpNewPC(){
   const keepRole=mpRole;
   mpDisconnect(true);
   mpRole=keepRole;
-  const pc=new RTCPeerConnection({iceServers:[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun1.l.google.com:19302"}]});
+  const pc=new RTCPeerConnection({iceServers:MP_ICE,iceCandidatePoolSize:4});
   pc.onconnectionstatechange=()=>{
     if(pc.connectionState==="connected")mpStatus("✅ ¡Conectados! Ya pueden jugar juntos");
     else if(["disconnected","failed","closed"].includes(pc.connectionState)&&mpConnected){
@@ -3469,6 +3469,20 @@ $("accGuestBtn").onclick=()=>accEnter("Invitado"+Math.floor(100+Math.random()*90
 })();
 // ===== Jugar por nombre de usuario (sin código) =====
 let mpPeer=null;
+// Servidores para conectar desde CUALQUIER red: STUN + relevo TURN
+// (datos móviles, Wi-Fi de casa, redes con candado, otro país…)
+const MP_ICE=[
+ {urls:"stun:stun.l.google.com:19302"},
+ {urls:"stun:stun1.l.google.com:19302"},
+ {urls:"stun:stun2.l.google.com:19302"},
+ {urls:"stun:stun.cloudflare.com:3478"},
+ {urls:"turn:openrelay.metered.ca:80",username:"openrelayproject",credential:"openrelayproject"},
+ {urls:"turn:openrelay.metered.ca:443",username:"openrelayproject",credential:"openrelayproject"},
+ {urls:"turn:openrelay.metered.ca:443?transport=tcp",username:"openrelayproject",credential:"openrelayproject"},
+ {urls:"turns:openrelay.metered.ca:443",username:"openrelayproject",credential:"openrelayproject"}
+];
+const MP_OPTS={config:{iceServers:MP_ICE,iceCandidatePoolSize:4}};
+function mpNewPeer(id){return id?new Peer(id,MP_OPTS):new Peer(MP_OPTS)}
 function mpPeerId(name){
   return "cubicworld-"+name.toLowerCase().replace(/[^a-z0-9]/g,"");
 }
@@ -3492,7 +3506,7 @@ function mpEnsureHost(){
   if(mpPeer&&!mpPeer.destroyed&&mpHostOnline)return;
   if(mpPeer)try{mpPeer.destroy()}catch(e){}
   mpHostOnline=false;
-  try{mpPeer=new Peer(mpPeerId(name))}catch(e){return}
+  try{mpPeer=mpNewPeer(mpPeerId(name))}catch(e){return}
   mpPeer.on("open",()=>{mpHostOnline=true;
     mpStatus("👑 Tu mundo está abierto con tu nombre «"+name+"». Tu amigo solo escribe tu nombre y toca Unirse.")});
   mpPeer.on("connection",conn=>{
@@ -3523,7 +3537,7 @@ $("mpJoinNameBtn").onclick=()=>{
     mpStatus("⏳ Buscando a «"+friend+"»…"+(tries>1?" (intento "+tries+")":""));
     if(mpPeer)try{mpPeer.destroy()}catch(e){}
     mpHostOnline=false;
-    mpPeer=new Peer();
+    mpPeer=mpNewPeer();
     let settled=false;
     mpPeer.on("open",()=>{
       const conn=mpPeer.connect(mpPeerId(friend),{reliable:true});
@@ -3537,15 +3551,15 @@ $("mpJoinNameBtn").onclick=()=>{
       conn.on("error",()=>{});
       setTimeout(()=>{
         if(!settled&&!mpConnected){
-          if(tries<3)attempt();
+          if(tries<5)attempt();
           else{mpRole=null;mpEnsureHost();
             mpStatus("⚠️ No se pudo entrar. Tu amigo tiene que estar DENTRO de su mundo con el juego abierto e internet, y su nombre escrito igualito que su cuenta.");}
         }
-      },7000);
+      },9000);
     });
     mpPeer.on("error",err=>{
       if(settled||mpConnected)return;
-      if(err.type==="peer-unavailable"&&tries<3)setTimeout(attempt,1200);
+      if(err.type==="peer-unavailable"&&tries<5)setTimeout(attempt,1200);
       else if(err.type==="peer-unavailable"){
         mpRole=null;mpEnsureHost();
         mpStatus("⚠️ No se encontró a «"+friend+"». Tiene que estar dentro de su mundo con el juego abierto. Revisa que su nombre esté igualito.");
@@ -3561,13 +3575,20 @@ async function accNameTaken(user){
     let done=false;
     const finish=v=>{if(!done){done=true;resolve(v)}};
     try{
-      const probe=new Peer(mpPeerId(user));
+      const probe=mpNewPeer(mpPeerId(user));
       probe.on("open",()=>{try{probe.destroy()}catch(e){}finish(false)});
       probe.on("error",err=>finish(err.type==="unavailable-id"));
       setTimeout(()=>{try{probe.destroy()}catch(e){}finish(false)},3500);
     }catch(e){finish(false)}
   });
 }
+setInterval(()=>{try{
+  if(!mpConnected&&mpRole!=="guest"&&(!mpPeer||mpPeer.destroyed||mpPeer.disconnected)){
+    mpHostOnline=false;mpEnsureHost();
+  }
+  if(mpConnected)mpSend({t:"ping"});
+}catch(e){}},15000);
+addEventListener("online",()=>{try{mpHostOnline=false;mpEnsureHost()}catch(e){}});
 $("mpHostBtn").onclick=async()=>{
   if(!cur){mpStatus("⚠️ Primero entra a tu mundo y luego crea la partida desde pausa");return}
   try{
