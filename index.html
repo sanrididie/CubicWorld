@@ -192,18 +192,37 @@ button,input,select{font:inherit}
 <button class="pause-shader-choice" data-preset="ultra">💎 Ultra — efectos máximos</button>
 <p id="pauseShaderDescription">Los cambios se guardan automáticamente.</p>
 <button id="pauseShadersBackBtn">← Volver a pausa</button></div></div>
-<div id="multiOverlay"><div class="overlay-panel" style="max-height:94vh;max-height:94dvh;overflow-y:auto;touch-action:pan-y">
-<h2>🌐 Multijugador</h2>
-<p style="font-size:13px">Juega con un amigo por internet, sin servidor: se conectan directo con códigos. El anfitrión debe estar dentro de su mundo.</p>
-<input id="mpName" maxlength="14" placeholder="Tu nombre" autocomplete="off" style="width:100%">
-<p id="mpStatus" style="font-size:13px;color:#ffd84a">Sin conexión</p>
-<button id="mpHostBtn">＋ Crear partida (soy anfitrión)</button>
-<textarea id="mpCodeOut" rows="3" readonly placeholder="Aquí saldrá tu código para compartir" style="width:100%"></textarea>
-<button id="mpCopyBtn">📋 Copiar código</button>
-<textarea id="mpCodeIn" rows="3" placeholder="Pega aquí el código de tu amigo" style="width:100%"></textarea>
-<button id="mpJoinBtn">↪ Unirme con este código</button>
-<button id="mpAcceptBtn">✅ Conectar con su respuesta</button>
-<div style="display:flex;gap:6px"><input id="mpChat" maxlength="80" placeholder="Mensaje para tu amigo…" style="flex:1"><button id="mpChatBtn" style="width:auto">Enviar</button></div>
+<div id="multiOverlay"><div class="overlay-panel" style="max-height:94vh;max-height:94dvh;overflow-y:auto;touch-action:pan-y;width:min(520px,94vw)">
+<h2>🌐 Jugar con un amigo</h2>
+<p style="font-size:14px">Sin servidor y gratis: se conectan directo entre teléfonos con códigos. Solo son <b>2 códigos</b>: tú mandas uno, tu amigo responde con otro. 👇</p>
+<input id="mpName" maxlength="14" placeholder="✏️ Tu nombre (ej. Santiago)" autocomplete="off" style="width:100%;font-size:16px;padding:10px">
+<p id="mpStatus" style="font-size:16px;color:#ffd84a;font-weight:800;background:rgba(0,0,0,.45);border-radius:10px;padding:10px">👋 Elige: ¿creas tú la partida o te unes a la de tu amigo?</p>
+
+<div style="background:rgba(63,158,36,.16);border:2px solid #3f9e24;border-radius:14px;padding:12px;margin:10px 0">
+<div style="font-size:17px;font-weight:900">👑 OPCIÓN A · Yo creo la partida</div>
+<p style="font-size:13px;margin:6px 0"><b>Paso 1:</b> entra a tu mundo y toca este botón.<br>
+<b>Paso 2:</b> manda tu código a tu amigo (WhatsApp).<br>
+<b>Paso 3:</b> pega abajo la respuesta que te mande y toca «Conectar».</p>
+<button id="mpHostBtn" style="font-size:17px;padding:14px">👑 1 · Crear mi código</button>
+<textarea id="mpCodeOut" rows="2" readonly placeholder="Aquí saldrá tu código…" style="width:100%"></textarea>
+<div style="display:flex;gap:6px">
+<button id="mpShareBtn" style="flex:1;font-size:15px">📤 Compartir código</button>
+<button id="mpCopyBtn" style="flex:1;font-size:15px">📋 Copiar</button>
+</div>
+</div>
+
+<div style="background:rgba(56,182,227,.14);border:2px solid #38b6e3;border-radius:14px;padding:12px;margin:10px 0">
+<div style="font-size:17px;font-weight:900">🎮 OPCIÓN B · Me uno a mi amigo</div>
+<p style="font-size:13px;margin:6px 0"><b>Paso 1:</b> pega el código que te mandó tu amigo.<br>
+<b>Paso 2:</b> toca «Unirme» y mándale tu código de respuesta.<br>
+<b>Paso 3:</b> en cuanto él lo pegue, entras a su mundo. 🎉</p>
+<textarea id="mpCodeIn" rows="2" placeholder="📥 Pega aquí el código de tu amigo" style="width:100%"></textarea>
+<button id="mpPasteBtn" style="font-size:15px">📥 Pegar desde portapapeles</button>
+<button id="mpJoinBtn" style="font-size:17px;padding:14px">🎮 2 · Unirme (crear respuesta)</button>
+<button id="mpAcceptBtn" style="font-size:17px;padding:14px;background:#3f9e24">✅ 3 · Conectar con su respuesta</button>
+</div>
+
+<div style="display:flex;gap:6px"><input id="mpChat" maxlength="80" placeholder="💬 Mensaje para tu amigo…" style="flex:1"><button id="mpChatBtn" style="width:auto">Enviar</button></div>
 <button id="mpDisconnectBtn">🔌 Desconectar</button>
 <button id="multiBackBtn">← Volver</button></div></div>
 
@@ -3326,6 +3345,26 @@ $("mpCopyBtn").onclick=async()=>{
   if(!code){mpStatus("Todavía no hay código para copiar");return}
   try{await navigator.clipboard.writeText(code);mpStatus("📋 Código copiado. Pégaselo a tu amigo por WhatsApp o donde quieras.")}
   catch(e){$("mpCodeOut").select();document.execCommand("copy");mpStatus("📋 Código copiado")}
+};
+$("mpShareBtn").onclick=async()=>{
+  const code=$("mpCodeOut").value;
+  if(!code){mpStatus("⚠️ Primero crea tu código con el botón verde 👑");return}
+  const text="🎮 Juega conmigo en CubicWorld. Pega este código en Multijugador → Opción B:\n"+code;
+  if(navigator.share){
+    try{await navigator.share({title:"CubicWorld",text});mpStatus("📤 Código compartido. Espera su respuesta y pégala en la Opción B, paso 3.")}
+    catch(e){}
+  }else{
+    try{await navigator.clipboard.writeText(text);mpStatus("📋 Mensaje copiado con tu código. Pégaselo a tu amigo por WhatsApp.")}
+    catch(e){mpStatus("📋 Copia el código de arriba y mándaselo a tu amigo.")}
+  }
+};
+$("mpPasteBtn").onclick=async()=>{
+  try{
+    const text=await navigator.clipboard.readText();
+    if(text){$("mpCodeIn").value=text.trim();
+      mpStatus("📥 Código pegado. Ahora toca «Unirme» o «Conectar», según tu paso.")}
+    else mpStatus("⚠️ No hay nada copiado. Copia primero el código de tu amigo.");
+  }catch(e){mpStatus("⚠️ Toca el cuadro de texto y mantén presionado para pegar.")}
 };
 $("mpChatBtn").onclick=()=>{
   const msg=$("mpChat").value.trim();
