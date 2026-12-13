@@ -178,11 +178,16 @@ button,input,select{font:inherit}
 <label style="display:block;text-align:left;font-size:13px">🎮 Gráficos <select id="pauseGraphicsQuality" style="width:100%">
 <option value="rendimiento">⚡ Rendimiento</option><option value="bajo">🔋 Bajo</option><option value="medio">⚖️ Medio</option><option value="alto">🔥 Alto</option><option value="ultra">💎 Ultra</option></select></label>
 <label style="display:block;text-align:left;font-size:13px">✧ Shaders <select id="pauseShaderSelect" style="width:100%">
-<option value="epic">🔥 ÉPICO</option><option value="off">☁️ Sin shaders</option><option value="bsl">🌅 BSL</option><option value="cinematic">🌇 BSL Cinemático</option><option value="complementary">🌄 Complementary</option><option value="vibrant">✨ Vibrant</option><option value="ultra">💎 Ultra</option></select></label>
+<option value="realista">🌍 ULTRA REALISTA</option><option value="rtx">📸 FOTORREALISTA RTX</option><option value="amanecer">🌅 AMANECER DORADO</option><option value="oceano">🌊 OCÉANO CRISTAL</option><option value="noche">🌌 NOCHE ESTRELLADA REAL</option><option value="pelicula">🎬 ATARDECER DE PELÍCULA</option><option value="epic">🔥 ÉPICO</option><option value="off">☁️ Sin shaders</option><option value="bsl">🌅 BSL</option><option value="cinematic">🌇 BSL Cinemático</option><option value="complementary">🌄 Complementary</option><option value="vibrant">✨ Vibrant</option><option value="ultra">💎 Ultra</option></select></label>
 <button id="pauseExportBtn">📤 Exportar mundo (respaldo)</button>
 <button id="pauseMultiBtn">🌐 Multijugador</button><button id="pauseShadersBtn">✧ Shaders</button><button id="pauseExitBtn">🏠 Guardar y volver al menú</button></div></div>
 <div id="pauseShadersOverlay"><div class="overlay-panel"><h2>✧ Shaders</h2><p>Elige el estilo visual para tu mundo. Se aplica al instante.</p>
 <button class="pause-shader-choice epic-choice" data-preset="realista">🌍 ULTRA REALISTA — como la vida real</button>
+<button class="pause-shader-choice epic-choice" data-preset="rtx">📸 FOTORREALISTA RTX — como una foto</button>
+<button class="pause-shader-choice epic-choice" data-preset="amanecer">🌅 AMANECER DORADO — luz de mañana real</button>
+<button class="pause-shader-choice epic-choice" data-preset="oceano">🌊 OCÉANO CRISTAL — agua y cielo de verdad</button>
+<button class="pause-shader-choice epic-choice" data-preset="noche">🌌 NOCHE ESTRELLADA REAL — luna y estrellas</button>
+<button class="pause-shader-choice epic-choice" data-preset="pelicula">🎬 ATARDECER DE PELÍCULA — cine total</button>
 <button class="pause-shader-choice epic-choice" data-preset="epic">🔥 ÉPICO — sombras, olas, antorchas y clima</button>
 <button class="pause-shader-choice" data-preset="off">☁️ Sin shaders</button>
 <button class="pause-shader-choice" data-preset="bsl">🌅 BSL — luz cálida</button>
@@ -278,6 +283,12 @@ button,input,select{font:inherit}
     <div id="shadersPanel" class="jform" style="display:none">
       <div class="jform-note">✧ SHADERS DE CUBICWORLD</div>
       <div class="jform-note">Elige un estilo visual. Son efectos integrados en el juego, no paquetes externos de shaders.</div>
+      <button class="jbtn-green shader-choice epic-choice" data-shader="realista" type="button">🌍 ULTRA REALISTA — como la vida real</button>
+      <button class="jbtn-green shader-choice epic-choice" data-shader="rtx" type="button">📸 FOTORREALISTA RTX — como una foto</button>
+      <button class="jbtn-green shader-choice epic-choice" data-shader="amanecer" type="button">🌅 AMANECER DORADO — luz de mañana real</button>
+      <button class="jbtn-green shader-choice epic-choice" data-shader="oceano" type="button">🌊 OCÉANO CRISTAL — agua y cielo de verdad</button>
+      <button class="jbtn-green shader-choice epic-choice" data-shader="noche" type="button">🌌 NOCHE ESTRELLADA REAL — luna y estrellas</button>
+      <button class="jbtn-green shader-choice epic-choice" data-shader="pelicula" type="button">🎬 ATARDECER DE PELÍCULA — cine total</button>
       <button class="jbtn-green shader-choice epic-choice" data-shader="epic" type="button">🔥 ÉPICO — sombras dinámicas, olas y bloom</button>
       <button class="jbtn-green shader-choice" data-shader="off" type="button">☁️ Sin shaders</button>
       <button class="jbtn-green shader-choice" data-shader="bsl" type="button">🌅 BSL — luz cálida</button>
@@ -1659,10 +1670,10 @@ const postScene=new THREE.Scene();
 const postCam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
 const postMat=new THREE.ShaderMaterial({depthTest:false,depthWrite:false,
   uniforms:{tDiffuse:{value:postTarget.texture},uTime:{value:0},uIntensity:{value:1},
-    uSunUv:{value:new THREE.Vector2(.5,.75)},uSunStrength:{value:0},uNight:{value:0},uReal:{value:0},uRes:{value:new THREE.Vector2(2,2)}},
+    uSunUv:{value:new THREE.Vector2(.5,.75)},uSunStrength:{value:0},uNight:{value:0},uReal:{value:0},uGrade:{value:new THREE.Vector4(1.14,1,1,1)},uRes:{value:new THREE.Vector2(2,2)}},
   vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}`,
   fragmentShader:`uniform sampler2D tDiffuse;uniform float uTime;uniform float uIntensity;
-    uniform vec2 uSunUv;uniform float uSunStrength;uniform float uNight;uniform float uReal;uniform vec2 uRes;varying vec2 vUv;
+    uniform vec2 uSunUv;uniform float uSunStrength;uniform float uNight;uniform float uReal;uniform vec4 uGrade;uniform vec2 uRes;varying vec2 vUv;
     float lum(vec3 c){return dot(c,vec3(.299,.587,.114));}
     vec3 bright(vec3 c){return c*smoothstep(.78,1.05,lum(c));}
     float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
@@ -1726,8 +1737,10 @@ const postMat=new THREE.ShaderMaterial({depthTest:false,depthWrite:false,
       if(uReal>.01){
         vec3 aces=clamp((col*(2.51*col+.03))/(col*(2.43*col+.59)+.14),0.,1.);
         float l2=lum(aces);
-        aces=mix(vec3(l2),aces,1.14);              // color natural vivo
-        aces*=vec3(1.045,1.0,.945);                // luz de sol cálida
+        aces=mix(vec3(l2),aces,uGrade.x);          // saturación del preset
+        aces*=vec3(1.045*uGrade.y,1.0,.945/uGrade.y); // calidez del preset
+        aces=mix(vec3(.5),aces,uGrade.z);          // contraste del preset
+        aces*=uGrade.w;                            // brillo del preset
         aces+=vec3(.012,.016,.03)*(1.-smoothstep(0.,.5,l2)); // cielo en sombras
         col=mix(col,aces,uReal);
       }
@@ -3018,17 +3031,27 @@ function setUltraGraphics(on){
 $("ultraToggle").onclick=()=>setUltraGraphics(!ultraGraphics);setUltraGraphics(ultraGraphics);
 let currentShaderPreset="off";
 const shaderDescriptions={realista:"🌍 Como la vida real: tono de película ACES, sol cálido con destello, sombras suaves, agua que refleja el cielo, colores naturales y nitidez de foto. El más bonito y el más pesado.",
+rtx:"📸 Como una foto de verdad: máxima nitidez, colores exactos, sombras suaves y reflejos en el agua. El más realista de todos.",
+amanecer:"🌅 Luz dorada de mañana: sol cálido, niebla suave y colores de amanecer real.",
+oceano:"🌊 Azules de océano de verdad: agua cristalina, cielo limpio y luz fresca.",
+noche:"🌌 Noche real: luna, estrellas, sombras azules y luces que brillan en la oscuridad.",
+pelicula:"🎬 Atardecer de cine: naranjas y morados de película, contraste fuerte y viñeta suave.",
 epic:"🔥 Sombras dinámicas del sol, olas de verdad con espuma y cáusticas, bloom, rayos de sol, cielo procedural y hojas a contraluz. Se adapta solo para cuidar los FPS.",off:"Efectos de shaders desactivados.",bsl:"Luz cálida, contraste suave y ambiente tipo BSL.",cinematic:"Atardecer dorado, cielo naranja y violeta, rayos de sol, sombras profundas y agua brillante.",complementary:"Colores naturales y luz equilibrada, estilo Complementary.",vibrant:"Colores más vivos y luz ambiental reforzada.",ultra:"Efectos visuales intensos. Puede reducir los FPS en celulares."};
 function applyShaderPreset(preset){
   currentShaderPreset=preset;
-  epicTarget=(preset==="epic"||preset==="realista")?1:0;
-  realTarget=preset==="realista"?1:0;
-  document.body.classList.toggle("epic-shaders",preset==="epic"||preset==="realista");
+  const REAL_PRESETS={realista:[1.14,1,1,1],rtx:[1.06,.99,1.07,1.02],
+    amanecer:[1.18,1.10,1.02,1.05],oceano:[1.22,.92,1.04,1.03],
+    noche:[1.10,.90,1.10,.94],pelicula:[1.26,1.14,1.12,1.0]};
+  const isReal=preset in REAL_PRESETS;
+  epicTarget=(preset==="epic"||isReal)?1:0;
+  realTarget=isReal?1:0;
+  if(isReal)postMat.uniforms.uGrade.value.set(...REAL_PRESETS[preset]);
+  document.body.classList.toggle("epic-shaders",preset==="epic"||isReal);
   const canvas=document.querySelector("canvas");
-  if(preset==="epic"||preset==="realista"){
+  if(preset==="epic"||isReal){
     setUltraGraphics(false);setVibrantVisuals(false);
     if(canvas)canvas.style.filter="none";
-    epicPixelCap=preset==="realista"?2:1.5;
+    epicPixelCap=isReal?2:1.5;
     rd.setPixelRatio(Math.min(devicePixelRatio,epicPixelCap));rd.setSize(innerWidth,innerHeight);resizeEpicPost();
   }else if(preset==="off"){
     setUltraGraphics(false);setVibrantVisuals(false);
