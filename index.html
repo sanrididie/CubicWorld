@@ -79,7 +79,7 @@ background:radial-gradient(circle at center,rgba(220,25,25,0) 48%,rgba(220,25,25
 .box{text-align:center;padding:14px;max-height:100%;overflow:auto;width:min(520px,95vw)}
 .box h2{margin:0 0 8px}.box p{margin:8px 0;font-size:13px}
 #slots{display:grid;grid-template-columns:repeat(4,82px);gap:8px;justify-content:center}
-#inv .box{touch-action:pan-y;overflow-y:auto;-webkit-overflow-scrolling:touch;max-height:94dvh;overscroll-behavior:contain}
+#inv .box{touch-action:pan-y;overflow-y:auto;-webkit-overflow-scrolling:touch;max-height:94vh;max-height:94dvh;overscroll-behavior:contain}
 .inv-handle{width:120px;height:14px;margin:2px auto 6px;border-radius:999px;background:rgba(255,255,255,.28);box-shadow:inset 0 0 0 2px rgba(255,255,255,.18);touch-action:pan-y}
 .inv-hint{font-size:12px;opacity:.75;margin:0 0 8px}
 @media (min-width:600px){#slots{grid-template-columns:repeat(6,82px)}}
@@ -191,7 +191,7 @@ button,input,select{font:inherit}
 <button class="pause-shader-choice" data-preset="ultra">💎 Ultra — efectos máximos</button>
 <p id="pauseShaderDescription">Los cambios se guardan automáticamente.</p>
 <button id="pauseShadersBackBtn">← Volver a pausa</button></div></div>
-<div id="multiOverlay"><div class="overlay-panel" style="max-height:94dvh;overflow-y:auto;touch-action:pan-y">
+<div id="multiOverlay"><div class="overlay-panel" style="max-height:94vh;max-height:94dvh;overflow-y:auto;touch-action:pan-y">
 <h2>🌐 Multijugador</h2>
 <p style="font-size:13px">Juega con un amigo por internet, sin servidor: se conectan directo con códigos. El anfitrión debe estar dentro de su mundo.</p>
 <input id="mpName" maxlength="14" placeholder="Tu nombre" autocomplete="off" style="width:100%">
@@ -303,7 +303,36 @@ button,input,select{font:inherit}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" integrity="sha384-CI3ELBVUz9XQO+97x6nwMDPosPR5XvsxW2ua7N1Xeygeh1IxtgqtCkGfQY9WWdHu" crossorigin="anonymous"></script>
 <script>
 const $=id=>document.getElementById(id);
-const H=48,WL=15,WAT=17,GLASS=15,TORCH=14,CRAFT_TBL=19,FURNACE=20,BED=21,MAXS=64,R=6,ITEM_COUNT=98;
+// Compatibilidad con navegadores/WebView antiguos
+if(!Object.fromEntries)Object.fromEntries=function(entries){
+  const o={};for(const pair of entries)o[pair[0]]=pair[1];return o;
+};
+if(!Array.prototype.includes)Array.prototype.includes=function(v){return this.indexOf(v)>=0};
+if(!String.prototype.includes)String.prototype.includes=function(v){return this.indexOf(v)>=0};
+// ¿Dispositivo débil? núcleos, memoria y antigüedad del navegador
+const DEVICE_WEAK=(()=>{
+  try{
+    const cores=navigator.hardwareConcurrency||4;
+    const mem=navigator.deviceMemory||4;
+    const chromeMatch=/Chrome\/(\d+)/.exec(navigator.userAgent||"");
+    const chromeVer=chromeMatch?+chromeMatch[1]:120;
+    return cores<=4||mem<=2||chromeVer<90;
+  }catch(e){return false}
+})();
+const DEVICE_MID=(()=>{
+  try{return (navigator.hardwareConcurrency||8)<=6||(navigator.deviceMemory||8)<=4}
+  catch(e){return false}
+})();
+// Si algo falla, que se vea el error en pantalla (para poder arreglarlo)
+window.addEventListener("error",function(ev){
+  try{
+    const el=document.getElementById("toast");
+    if(el){el.textContent="⚠️ Error: "+String(ev.message||"desconocido").slice(0,90);
+      el.classList.add("show");}
+  }catch(e){}
+});
+const H=48,WL=15,WAT=17,GLASS=15,TORCH=14,CRAFT_TBL=19,FURNACE=20,BED=21,MAXS=64,ITEM_COUNT=98;
+let R=6;
 const WORLD_SIZE=1024,BEDROCK=57,TNT=58,OBSIDIAN=59,PORTAL=60,NETHERRACK=61,GLOWSTONE=62,QUARTZ_ORE=63,SOULSAND=64,CACTUS=65,DOOR=66,STAIRS=67,SLAB=68,FENCE=69,CHEST=70,LAVA=94,DOOR_OPEN=97;
 let dimension="overworld",villagePos=null,villagePositions=[];
 const IRON_ORE=50,FLOWER=51,TALLGRASS=52,BIRCH=53,PINELEAF=54;
@@ -328,6 +357,8 @@ let lookSensitivity=1,graphicsQuality="alto",qualityPixelCap=1.4,qualityShadowMa
 try{const _st=JSON.parse(localStorage.getItem("cubos:settings")||"{}");
   if(_st.sens)lookSensitivity=Math.max(.3,Math.min(2.5,_st.sens));
   if(_st.quality)graphicsQuality=_st.quality;
+  else if(typeof DEVICE_WEAK!=="undefined"&&DEVICE_WEAK)graphicsQuality="rendimiento";
+  else if(typeof DEVICE_MID!=="undefined"&&DEVICE_MID)graphicsQuality="medio";
 }catch(e){}
 const ix=(x,y,z)=>x+W*(z+D*y);
 const gb=(x,y,z)=>{
@@ -1733,6 +1764,23 @@ function stepWeather(dt,uw,inCave){
   }
 }
 
+let lowFpsTime=0;
+function autoDropQuality(dt){
+  if(!playing)return;
+  const fps=1/Math.max(dt,.001);
+  if(fps<17){
+    lowFpsTime+=dt;
+    if(lowFpsTime>6){
+      lowFpsTime=0;
+      const order=["rendimiento","bajo","medio","alto","ultra"];
+      const idx=order.indexOf(graphicsQuality);
+      if(idx>0){
+        applyGraphicsQuality(order[idx-1],true);
+        showToast("⚡ Gráficos bajados a "+QUALITY_PRESETS[order[idx-1]].label+" para que corra fluido");
+      }
+    }
+  }else lowFpsTime=Math.max(0,lowFpsTime-dt);
+}
 function adaptEpicQuality(dt){
   if(epicTarget<.5)return;
   epicAdaptFrames++;epicAdaptTime+=dt;
@@ -2961,7 +3009,7 @@ function applyShaderPreset(preset){
   showToast("Shader aplicado: "+(preset==="epic"?"ÉPICO 🔥":preset.toUpperCase()));
 }
 document.querySelectorAll(".shader-choice").forEach(btn=>btn.addEventListener("click",()=>applyShaderPreset(btn.dataset.shader)));
-try{if(localStorage.getItem("cubos:epicShadersV1")!=="1"){localStorage.setItem("cubos:epicShadersV1","1");applyShaderPreset("epic")}else{const savedPreset=localStorage.getItem("cubos:shaderPreset");applyShaderPreset(savedPreset&&shaderDescriptions[savedPreset]?savedPreset:"epic")}}catch(e){applyShaderPreset("epic")}
+try{if(localStorage.getItem("cubos:epicShadersV1")!=="1"){localStorage.setItem("cubos:epicShadersV1","1");applyShaderPreset(DEVICE_WEAK?"complementary":"epic")}else{const savedPreset=localStorage.getItem("cubos:shaderPreset");applyShaderPreset(savedPreset&&shaderDescriptions[savedPreset]?savedPreset:(DEVICE_WEAK?"complementary":"epic"))}}catch(e){applyShaderPreset(DEVICE_WEAK?"complementary":"epic")}
 
 
 const LK="cubos:list",lsGet=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
@@ -2981,11 +3029,11 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden&&playing)sa
 
 // ⚙️ Ajustes: sensibilidad, calidad gráfica y shaders
 const QUALITY_PRESETS={
-  rendimiento:{pixel:.7,shadow:0,post:false,label:"⚡ Rendimiento"},
-  bajo:{pixel:.85,shadow:512,post:true,label:"🔋 Bajo"},
-  medio:{pixel:1.1,shadow:1024,post:true,label:"⚖️ Medio"},
-  alto:{pixel:1.4,shadow:2048,post:true,label:"🔥 Alto"},
-  ultra:{pixel:2,shadow:2048,post:true,label:"💎 Ultra"}
+  rendimiento:{pixel:.6,shadow:0,post:false,dist:3,label:"⚡ Rendimiento"},
+  bajo:{pixel:.8,shadow:512,post:true,dist:4,label:"🔋 Bajo"},
+  medio:{pixel:1.1,shadow:1024,post:true,dist:5,label:"⚖️ Medio"},
+  alto:{pixel:1.4,shadow:2048,post:true,dist:6,label:"🔥 Alto"},
+  ultra:{pixel:2,shadow:2048,post:true,dist:7,label:"💎 Ultra"}
 };
 function saveSettings(){
   try{localStorage.setItem("cubos:settings",JSON.stringify({sens:lookSensitivity,quality:graphicsQuality}))}catch(e){}
@@ -2996,6 +3044,7 @@ function applyGraphicsQuality(q,quiet){
   qualityPixelCap=preset.pixel;
   qualityShadowMax=preset.shadow;
   qualityPost=preset.post;
+  R=preset.dist||6;
   epicPixelCap=preset.pixel;
   rd.setPixelRatio(Math.min(devicePixelRatio,preset.pixel));
   rd.setSize(innerWidth,innerHeight);
@@ -4089,7 +4138,7 @@ function loop(t){
   moteMat.uniforms.uCamPos.value.copy(cam.position);
   moteMat.uniforms.uAlpha.value=epicAmount*(.15+.85*f)*(inCave?.2:1);
   moteMat.uniforms.uPixelRatio.value=rd.getPixelRatio();
-  adaptEpicQuality(dt);
+  adaptEpicQuality(dt);autoDropQuality(dt);
   if(dimension==="nether"){rainAmount=0;SK.uRain.value=0;U.uRain.value=0;rainPoints.visible=false}else stepWeather(dt,uw,inCave);
 
   const hasTorch=playing&&!spec&&(blk===TORCH);
