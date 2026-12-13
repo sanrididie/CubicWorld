@@ -192,49 +192,24 @@ button,input,select{font:inherit}
 <button class="pause-shader-choice" data-preset="ultra">💎 Ultra — efectos máximos</button>
 <p id="pauseShaderDescription">Los cambios se guardan automáticamente.</p>
 <button id="pauseShadersBackBtn">← Volver a pausa</button></div></div>
-<div id="multiOverlay"><div class="overlay-panel" style="max-height:94vh;max-height:94dvh;overflow-y:auto;touch-action:pan-y;width:min(520px,94vw)">
-<h2>🌐 Jugar con un amigo</h2>
-<p style="font-size:14px">Sin servidor y gratis: se conectan directo entre teléfonos con códigos. Solo son <b>2 códigos</b>: tú mandas uno, tu amigo responde con otro. 👇</p>
-<input id="mpName" maxlength="14" placeholder="✏️ Tu nombre (ej. Santiago)" autocomplete="off" style="width:100%;font-size:16px;padding:10px">
-<p id="mpStatus" style="font-size:16px;color:#ffd84a;font-weight:800;background:rgba(0,0,0,.45);border-radius:10px;padding:10px">👋 Elige: ¿creas tú la partida o te unes a la de tu amigo?</p>
-
-<div style="background:rgba(255,216,74,.16);border:2px solid #ffd84a;border-radius:14px;padding:12px;margin:10px 0">
-<div style="font-size:18px;font-weight:900">⚡ LA FORMA FÁCIL · Solo con el nombre</div>
-<p style="font-size:13px;margin:6px 0">Sin códigos. El dueño del mundo toca el botón dorado y su amigo solo escribe su <b>nombre de usuario</b>.</p>
-<button id="mpOpenBtn" style="font-size:17px;padding:14px;background:#c9930a">👑 Abrir mi mundo a amigos</button>
+<div id="multiOverlay"><div class="overlay-panel" style="width:min(430px,94vw);text-align:center">
+<h2>🌐 Multijugador</h2>
+<p style="font-size:15px">Escribe el <b>nombre de usuario</b> de tu amigo y toca <b>Unirse</b>. Ya. 🎮</p>
 <input id="mpFriendName" maxlength="14" placeholder="✏️ Nombre de usuario de tu amigo"
-  style="width:100%;font-size:17px;padding:12px;margin:8px 0">
-<button id="mpJoinNameBtn" style="font-size:17px;padding:14px;background:#3f9e24">🎮 Meterme a su mundo</button>
+  style="width:100%;font-size:18px;padding:14px;margin:8px 0;text-align:center">
+<button id="mpJoinNameBtn" style="font-size:20px;padding:16px;background:#3f9e24">🎮 Unirse</button>
+<p id="mpStatus" style="font-size:15px;color:#ffd84a;font-weight:800;min-height:24px"></p>
+<p style="font-size:13px;opacity:.9">Tu nombre es <b id="mpMyNameLabel"></b>. Si tu amigo escribe tu nombre, se mete a tu mundo.</p>
+<button id="multiBackBtn">← Volver</button>
+<div style="display:none">
+<input id="mpName" maxlength="14">
+<button id="mpOpenBtn"></button><button id="mpHostBtn"></button>
+<textarea id="mpCodeOut"></textarea><button id="mpShareBtn"></button><button id="mpCopyBtn"></button>
+<textarea id="mpCodeIn"></textarea><button id="mpPasteBtn"></button>
+<button id="mpJoinBtn"></button><button id="mpAcceptBtn"></button>
+<input id="mpChat"><button id="mpChatBtn"></button><button id="mpDisconnectBtn"></button>
 </div>
-<details style="margin:8px 0"><summary style="cursor:pointer;font-weight:800">🔑 ¿No funciona? Usa el código cortito</summary>
-<div style="background:rgba(63,158,36,.16);border:2px solid #3f9e24;border-radius:14px;padding:12px;margin:10px 0">
-<div style="font-size:17px;font-weight:900">👑 OPCIÓN A · Yo creo la partida</div>
-<p style="font-size:13px;margin:6px 0"><b>Paso 1:</b> entra a tu mundo y toca este botón.<br>
-<b>Paso 2:</b> manda tu código a tu amigo (WhatsApp).<br>
-<b>Paso 3:</b> pega abajo la respuesta que te mande y toca «Conectar».</p>
-<button id="mpHostBtn" style="font-size:17px;padding:14px">👑 1 · Crear mi código</button>
-<textarea id="mpCodeOut" rows="2" readonly placeholder="Aquí saldrá tu código…" style="width:100%"></textarea>
-<div style="display:flex;gap:6px">
-<button id="mpShareBtn" style="flex:1;font-size:15px">📤 Compartir código</button>
-<button id="mpCopyBtn" style="flex:1;font-size:15px">📋 Copiar</button>
-</div>
-</div>
-
-<div style="background:rgba(56,182,227,.14);border:2px solid #38b6e3;border-radius:14px;padding:12px;margin:10px 0">
-<div style="font-size:17px;font-weight:900">🎮 OPCIÓN B · Me uno a mi amigo</div>
-<p style="font-size:13px;margin:6px 0"><b>Paso 1:</b> pega el código que te mandó tu amigo.<br>
-<b>Paso 2:</b> toca «Unirme» y mándale tu código de respuesta.<br>
-<b>Paso 3:</b> en cuanto él lo pegue, entras a su mundo. 🎉</p>
-<textarea id="mpCodeIn" rows="2" placeholder="📥 Pega aquí el código de tu amigo" style="width:100%"></textarea>
-<button id="mpPasteBtn" style="font-size:15px">📥 Pegar desde portapapeles</button>
-<button id="mpJoinBtn" style="font-size:17px;padding:14px">🎮 2 · Unirme (crear respuesta)</button>
-<button id="mpAcceptBtn" style="font-size:17px;padding:14px;background:#3f9e24">✅ 3 · Conectar con su respuesta</button>
-</div>
-
-<div style="display:flex;gap:6px"><input id="mpChat" maxlength="80" placeholder="💬 Mensaje para tu amigo…" style="flex:1"><button id="mpChatBtn" style="width:auto">Enviar</button></div>
-</details>
-<button id="mpDisconnectBtn">🔌 Desconectar</button>
-<button id="multiBackBtn">← Volver</button></div></div>
+</div></div>
 
 <div id="inv" class="modal-ov"><div class="box"><div class="inv-handle" aria-hidden="true"></div><p class="inv-hint">⬇ Desliza desde esta línea para bajar el inventario · toca un bloque para elegirlo</p><h2>🎒 Inventario: Bloques, Herramientas, Comida y Huevos</h2><div id="slots"></div>
 <p>Toca bloques, estaciones, comida (restaura hambre/corazones) o huevos de mobs. Usa ✋ Interactuar en mesas, hornos, camas o mobs.</p>
@@ -3623,7 +3598,13 @@ function resumeGame(){if(!cur)return;$("pauseOverlay").classList.remove("open");
 $("pauseBtn").onclick=pauseGame;
 $("resumeBtn").onclick=resumeGame;
 $("pauseSaveBtn").onclick=()=>{saveWorld();showToast("Mundo guardado")};
-$("pauseMultiBtn").onclick=()=>{$("pauseOverlay").classList.remove("open");$("multiOverlay").classList.add("open")};
+function mpOpenOverlay(){
+  $("multiOverlay").classList.add("open");
+  $("mpMyNameLabel").textContent=mpMyName();
+  if(cur&&!mpConnected)$("mpOpenBtn").click();
+  else if(!cur)mpStatus("👋 Escribe el nombre de tu amigo y toca Unirse.");
+}
+$("pauseMultiBtn").onclick=()=>{$("pauseOverlay").classList.remove("open");mpOpenOverlay()};
 $("pauseShadersBtn").onclick=()=>{$("pauseOverlay").classList.remove("open");$("pauseShadersOverlay").classList.add("open")};
 $("pauseShadersBackBtn").onclick=()=>{$("pauseShadersOverlay").classList.remove("open");$("pauseOverlay").classList.add("open")};
 document.querySelectorAll(".pause-shader-choice").forEach(btn=>btn.addEventListener("click",()=>{
@@ -3631,7 +3612,7 @@ document.querySelectorAll(".pause-shader-choice").forEach(btn=>btn.addEventListe
   $("pauseShaderDescription").textContent=shaderDescriptions[btn.dataset.preset];
 }));
 $("multiBackBtn").onclick=()=>{$("multiOverlay").classList.remove("open");if(cur)$("pauseOverlay").classList.add("open")};
-$("menuMulti").onclick=()=>{$("multiOverlay").classList.add("open")};
+$("menuMulti").onclick=mpOpenOverlay;
 $("pauseExitBtn").onclick=()=>{saveWorld();$("pauseOverlay").classList.remove("open");$("multiOverlay").classList.remove("open");$("pauseShadersOverlay").classList.remove("open");playing=false;cur=null;menu.style.display="flex";if(soundEnabled&&ensureAudio()){startAmbience();startMenuMusic()}$("pauseBtn").style.display="none";showMenuSection("mainMenuButtons")};
 document.addEventListener("keydown",e=>{if(e.key==="Escape"||e.key.toLowerCase()==="p"){if($("multiOverlay").classList.contains("open")){$("multiOverlay").classList.remove("open");$("pauseOverlay").classList.add("open")}else if($("pauseOverlay").classList.contains("open")){resumeGame()}else if(playing){pauseGame()}}});
 function setProgress(pct,msg){
