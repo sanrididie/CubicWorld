@@ -3468,7 +3468,7 @@ $("accGuestBtn").onclick=()=>accEnter("Invitado"+Math.floor(100+Math.random()*90
   }
 })();
 // ===== Jugar por nombre de usuario (sin código) =====
-let mpPeer=null;
+let mpPeer=null,mpJoinGen=0;
 // Servidores para conectar desde CUALQUIER red: STUN + relevo TURN
 // (datos móviles, Wi-Fi de casa, redes con candado, otro país…)
 const MP_ICE=[
@@ -3484,7 +3484,8 @@ const MP_ICE=[
 const MP_OPTS={config:{iceServers:MP_ICE,iceCandidatePoolSize:4}};
 function mpNewPeer(id){return id?new Peer(id,MP_OPTS):new Peer(MP_OPTS)}
 function mpPeerId(name){
-  return "cubicworld-"+name.toLowerCase().replace(/[^a-z0-9]/g,"");
+  const clean=name.normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+  return "cubicworld-"+clean.toLowerCase().replace(/[^a-z0-9]/g,"");
 }
 function mpWrapConn(conn){
   const dc={
@@ -3499,7 +3500,7 @@ function mpWrapConn(conn){
     if(mpRemote)mpRemote.visible=false}});
   return dc;
 }
-let mpHostOnline=false;
+let mpHostOnline=false,mpHostTries=0;
 function mpEnsureHost(){
   if(mpConnected||mpRole==="guest")return;
   const name=mpMyName();
@@ -3507,7 +3508,7 @@ function mpEnsureHost(){
   if(mpPeer)try{mpPeer.destroy()}catch(e){}
   mpHostOnline=false;
   try{mpPeer=mpNewPeer(mpPeerId(name))}catch(e){return}
-  mpPeer.on("open",()=>{mpHostOnline=true;
+  mpPeer.on("open",()=>{mpHostOnline=true;mpHostTries=0;
     mpStatus("👑 Tu mundo está abierto con tu nombre «"+name+"». Tu amigo solo escribe tu nombre y toca Unirse.")});
   mpPeer.on("connection",conn=>{
     mpRole="host";
@@ -3519,7 +3520,12 @@ function mpEnsureHost(){
     try{mpPeer.reconnect()}catch(e){}});
   mpPeer.on("error",err=>{
     mpHostOnline=false;
-    if(err.type==="unavailable-id")
+    if(err.type==="unavailable-id"&&mpHostTries<6&&!mpConnected&&mpRole!=="guest"){
+      // El id puede seguir «ocupado» unos segundos tras cerrar el peer
+      // anterior (sonda de cuenta o unión fallida): reintentar solo.
+      mpHostTries++;
+      setTimeout(()=>{try{mpEnsureHost()}catch(e){}},1500*mpHostTries);
+    }else if(err.type==="unavailable-id")
       mpStatus("⚠️ El nombre «"+name+"» ya está en uso. Si eres tú en otro teléfono, cierra el juego ahí.");
   });
 }
@@ -3532,7 +3538,9 @@ $("mpJoinNameBtn").onclick=()=>{
     mpStatus("⚠️ Ese es tu propio nombre. Escribe el de tu amigo.");return}
   mpRole="guest";
   let tries=0;
+  const gen=++mpJoinGen;
   const attempt=()=>{
+    if(gen!==mpJoinGen||mpConnected)return;
     tries++;
     mpStatus("⏳ Buscando a «"+friend+"»…"+(tries>1?" (intento "+tries+")":""));
     if(mpPeer)try{mpPeer.destroy()}catch(e){}
@@ -3550,6 +3558,7 @@ $("mpJoinNameBtn").onclick=()=>{
         if(prevOpen)prevOpen();};
       conn.on("error",()=>{});
       setTimeout(()=>{
+        if(gen!==mpJoinGen)return;
         if(!settled&&!mpConnected){
           if(tries<5)attempt();
           else{mpRole=null;mpEnsureHost();
@@ -3558,7 +3567,7 @@ $("mpJoinNameBtn").onclick=()=>{
       },9000);
     });
     mpPeer.on("error",err=>{
-      if(settled||mpConnected)return;
+      if(gen!==mpJoinGen||settled||mpConnected)return;
       if(err.type==="peer-unavailable"&&tries<5)setTimeout(attempt,1200);
       else if(err.type==="peer-unavailable"){
         mpRole=null;mpEnsureHost();
