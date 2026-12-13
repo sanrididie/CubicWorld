@@ -3429,6 +3429,7 @@ function accEnter(name){
   }catch(e){}
   $("mpName").value=name;
   $("accountOverlay").style.display="none";
+  setTimeout(()=>{try{mpEnsureHost()}catch(e){}},600);
   showToast("👋 ¡Hola, "+name+"! A jugar ⛏️");
 }
 $("accCreateBtn").onclick=async()=>{
@@ -3461,6 +3462,7 @@ $("accGuestBtn").onclick=()=>accEnter("Invitado"+Math.floor(100+Math.random()*90
   try{session=localStorage.getItem("cubos:session")}catch(e){}
   if(session){
     $("mpName").value=session;
+    setTimeout(()=>{try{mpEnsureHost()}catch(e){}},1200);
   }else{
     $("accountOverlay").style.display="flex";
   }
@@ -3483,46 +3485,74 @@ function mpWrapConn(conn){
     if(mpRemote)mpRemote.visible=false}});
   return dc;
 }
-$("mpOpenBtn").onclick=()=>{
-  if(!cur){mpStatus("⚠️ Primero entra a tu mundo y luego ábrelo desde pausa");return}
+let mpHostOnline=false;
+function mpEnsureHost(){
+  if(mpConnected||mpRole==="guest")return;
   const name=mpMyName();
-  mpRole="host";
-  mpStatus("⏳ Abriendo tu mundo como «"+name+"»…");
+  if(mpPeer&&!mpPeer.destroyed&&mpHostOnline)return;
   if(mpPeer)try{mpPeer.destroy()}catch(e){}
-  mpPeer=new Peer(mpPeerId(name));
-  mpPeer.on("open",()=>{
-    mpStatus("👑 Tu mundo está abierto. Dile a tu amigo que escriba tu nombre: «"+name+"» y toque «Meterme a su mundo».");
-  });
+  mpHostOnline=false;
+  try{mpPeer=new Peer(mpPeerId(name))}catch(e){return}
+  mpPeer.on("open",()=>{mpHostOnline=true;
+    mpStatus("👑 Tu mundo está abierto con tu nombre «"+name+"». Tu amigo solo escribe tu nombre y toca Unirse.")});
   mpPeer.on("connection",conn=>{
+    mpRole="host";
     mpStatus("🎉 ¡Un amigo se está metiendo a tu mundo!");
+    showToast("🎉 ¡Un amigo entró a tu mundo!");
     mpSetupChannel(mpWrapConn(conn));
   });
+  mpPeer.on("disconnected",()=>{mpHostOnline=false;
+    try{mpPeer.reconnect()}catch(e){}});
   mpPeer.on("error",err=>{
+    mpHostOnline=false;
     if(err.type==="unavailable-id")
-      mpStatus("⚠️ El nombre «"+name+"» ya está en uso ahora mismo. Espera o cambia tu nombre.");
-    else mpStatus("⚠️ No se pudo abrir: revisa tu internet e inténtalo otra vez.");
+      mpStatus("⚠️ El nombre «"+name+"» ya está en uso. Si eres tú en otro teléfono, cierra el juego ahí.");
   });
-};
+}
+$("mpOpenBtn").onclick=()=>{mpEnsureHost();
+  mpStatus("⏳ Abriendo tu mundo como «"+mpMyName()+"»…")};
 $("mpJoinNameBtn").onclick=()=>{
   const friend=$("mpFriendName").value.trim();
   if(friend.length<3){mpStatus("⚠️ Escribe el nombre de usuario de tu amigo");return}
   if(friend.toLowerCase()===mpMyName().toLowerCase()){
     mpStatus("⚠️ Ese es tu propio nombre. Escribe el de tu amigo.");return}
   mpRole="guest";
-  mpStatus("⏳ Buscando el mundo de «"+friend+"»…");
-  if(mpPeer)try{mpPeer.destroy()}catch(e){}
-  mpPeer=new Peer();
-  mpPeer.on("open",()=>{
-    const conn=mpPeer.connect(mpPeerId(friend),{reliable:true});
-    mpSetupChannel(mpWrapConn(conn));
-    setTimeout(()=>{
-      if(!mpConnected)
-        mpStatus("⚠️ No se encontró a «"+friend+"». Revisa que haya tocado «Abrir mi mundo a amigos» y que el nombre esté bien escrito.");
-    },9000);
-  });
-  mpPeer.on("error",()=>{
-    mpStatus("⚠️ No se pudo conectar. Revisa tu internet o usa el código cortito de abajo.");
-  });
+  let tries=0;
+  const attempt=()=>{
+    tries++;
+    mpStatus("⏳ Buscando a «"+friend+"»…"+(tries>1?" (intento "+tries+")":""));
+    if(mpPeer)try{mpPeer.destroy()}catch(e){}
+    mpHostOnline=false;
+    mpPeer=new Peer();
+    let settled=false;
+    mpPeer.on("open",()=>{
+      const conn=mpPeer.connect(mpPeerId(friend),{reliable:true});
+      const dc=mpWrapConn(conn);
+      const baseOpen=dc.onopen;
+      mpSetupChannel(dc);
+      const prevOpen=dc.onopen;
+      dc.onopen=()=>{settled=true;
+        $("multiOverlay").classList.remove("open");
+        if(prevOpen)prevOpen();};
+      conn.on("error",()=>{});
+      setTimeout(()=>{
+        if(!settled&&!mpConnected){
+          if(tries<3)attempt();
+          else{mpRole=null;mpEnsureHost();
+            mpStatus("⚠️ No se pudo entrar. Tu amigo tiene que estar DENTRO de su mundo con el juego abierto e internet, y su nombre escrito igualito que su cuenta.");}
+        }
+      },7000);
+    });
+    mpPeer.on("error",err=>{
+      if(settled||mpConnected)return;
+      if(err.type==="peer-unavailable"&&tries<3)setTimeout(attempt,1200);
+      else if(err.type==="peer-unavailable"){
+        mpRole=null;mpEnsureHost();
+        mpStatus("⚠️ No se encontró a «"+friend+"». Tiene que estar dentro de su mundo con el juego abierto. Revisa que su nombre esté igualito.");
+      }
+    });
+  };
+  attempt();
 };
 // Nombre de usuario único: nadie más puede crear la misma cuenta
 async function accNameTaken(user){
@@ -3696,6 +3726,12 @@ async function startGame(rec){
   await nextFrame();
 
   cur=rec;rec.edits=rec.edits||{};dimension="overworld";overworldState=null;netherState=null;
+  setTimeout(()=>{try{
+    if(mpConnected&&mpRole==="host"&&cur)
+      mpSend({t:"hello",name:mpMyName(),seed:cur.seed,edits:cur.edits,
+        pos:[P.x,P.y+1,P.z+3],tt,weather});
+    else mpEnsureHost();
+  }catch(e){}},1500);
   const oldSize=rec.size||256;
   if(oldSize!==WORLD_SIZE){
     const off=(WORLD_SIZE-oldSize)>>1,newEdits={};
