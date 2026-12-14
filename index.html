@@ -2272,10 +2272,10 @@ function step(dt){
   if((f<=0 && !keys.KeyW) && sprinting)setSprint(false);
   const sw=!isSpectator()&&gb(Math.floor(P.x),Math.floor(P.y+.6),Math.floor(P.z))==WAT;
   const effectiveFly=fly||isSpectator();
-  const baseSp=isSpectator()?14:effectiveFly?11:sw?2.6:(sprinting&&!shielding?7.4:4.6);
+  const baseSp=isSpectator()?14:effectiveFly?11:sw?2.6:(sprinting&&!shielding?10.5:4.6);
   const sn=Math.sin(P.yaw),cs=Math.cos(P.yaw);
   P.vx=(-sn*f+cs*r)*baseSp;P.vz=(-cs*f-sn*r)*baseSp;
-  const targetFov=isSpectator()?84:sprinting&&!effectiveFly&&!shielding?80:70;
+  const targetFov=isSpectator()?84:sprinting&&!effectiveFly&&!shielding?86:70;
   cam.fov+=(targetFov-cam.fov)*Math.min(1,dt*10);
   cam.updateProjectionMatrix();
 
@@ -3794,6 +3794,31 @@ $("hideUiBtn").onclick=()=>{
   $("hideUiBtn").textContent=hidden?"🙈":"👁️";
   if(!hidden)showToast("👀 ¡Botones de vuelta!");
 };
+// 🎓 Tutorial la primera vez en cada modo
+const TUTORIALS={
+  s:["⛏️ Supervivencia","Empiezas SIN NADA, como en Minecraft de verdad.\n\n🪵 1. Rompe un árbol con el botón ⛏️ para conseguir troncos\n🪓 2. En la mochila 🎒 haz tablas y una mesa de crafteo\n🪨 3. Pica piedra y haz herramientas\n🏠 4. Construye tu casa antes de que oscurezca\n🍗 5. Come para no morir de hambre\n\n🏃 Botón Correr: ahora vas MUCHO más rápido"],
+  c:["🎨 Creativo","¡Tienes todo infinito!\n\n🧱 Pon y rompe bloques sin límite\n✈️ Toca saltar dos veces para volar\n⬆⬇ Sube y baja volando con las flechas\n🎒 En la mochila están TODOS los bloques\n👁️ El ojito de arriba esconde los botones para fotos\n\n¡Construye lo que imagines!"],
+  sp:["👻 Espectador","Eres un fantasma que vuela.\n\n✈️ Vuelas siempre, atraviesas el mundo\n⬆⬇ Sube y baja con las flechas\n🔭 Perfecto para explorar y ver tu mundo desde el cielo\n\nNadie te puede hacer daño aquí."]
+};
+function showTutorialOnce(mode){
+  const key="cubos:tutorial:"+mode;
+  try{if(localStorage.getItem(key))return;localStorage.setItem(key,"1")}catch(e){}
+  const t=TUTORIALS[mode]||TUTORIALS.s;
+  let ov=$("tutorialOverlay");
+  if(!ov){
+    ov=document.createElement("div");ov.id="tutorialOverlay";
+    ov.style.cssText="position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.62);padding:18px";
+    ov.innerHTML='<div style="background:rgba(35,35,35,.96);border:3px solid #1b1b1b;box-shadow:inset 0 3px 0 rgba(255,255,255,.3);border-radius:8px;max-width:520px;width:100%;padding:20px;color:#fff;text-align:left">'+
+      '<h2 id="tutTitle" style="margin:0 0 12px;text-align:center"></h2>'+
+      '<p id="tutBody" style="white-space:pre-line;font-size:16px;line-height:1.55;margin:0 0 16px"></p>'+
+      '<button id="tutOk" style="width:100%;padding:14px;font-size:18px;font-weight:900;color:#fff;background:linear-gradient(#6abe30,#4a8f1f);border:3px solid #1b1b1b;border-radius:4px;box-shadow:inset 0 3px 0 rgba(255,255,255,.45),inset 0 -4px 0 rgba(0,0,0,.4)">▶ ¡A jugar!</button></div>';
+    document.body.appendChild(ov);
+    ov.querySelector("#tutOk").onclick=()=>ov.style.display="none";
+  }
+  ov.querySelector("#tutTitle").textContent=t[0];
+  ov.querySelector("#tutBody").textContent=t[1];
+  ov.style.display="flex";
+}
 $("mpHostBtn").onclick=async()=>{
   if(!cur){mpStatus("⚠️ Primero entra a tu mundo y luego crea la partida desde pausa");return}
   try{
@@ -3993,7 +4018,7 @@ async function startGame(rec){
   gameMode=rec.mode||"s";
   createMobs();
   setFly(gameMode==="sp");setSprint(false);setShield(false);
-  inv=rec.inv||Object.fromEntries([...Array(ITEM_COUNT)].map((_,i)=>[i+1,16]));
+  inv=rec.inv||Object.fromEntries([...Array(ITEM_COUNT)].map((_,i)=>[i+1,gameMode==="s"?0:16]));
   for(let b=1;b<=ITEM_COUNT;b++)if(inv[b]==null)inv[b]=0;
   hot=rec.hot||[1,2,3,4,14,27,22,25];hs=0;blk=hot[0];rec.inv=inv;rec.hot=hot;
 
@@ -4024,6 +4049,7 @@ async function startGame(rec){
   ld.classList.remove("open");
   playing=true;
   $("pauseBtn").style.display="block";
+  showTutorialOnce(gameMode);
   playerAvatar.visible=perspectiveMode!==0;
   renderVitals();
 }
@@ -4409,7 +4435,7 @@ let minimapTimer=0;
 function drawMinimap(){
   const cv=$("minimap"),co=$("coords");
   if(!cv||!playing){if(cv)cv.style.display="none";if(co)co.style.display="none";return}
-  cv.style.display="block";co.style.display="block";
+  cv.style.display="none";co.style.display="block";co.style.top="calc(54px + env(safe-area-inset-top,0px))";return;
   const dirs=["Norte","Noreste","Este","Sureste","Sur","Suroeste","Oeste","Noroeste"];
   const di=((Math.round(((P.yaw%(Math.PI*2))+Math.PI*2)%(Math.PI*2)/(Math.PI/4)))%8);
   co.textContent=`📍 ${Math.floor(P.x)}, ${Math.floor(P.y)}, ${Math.floor(P.z)} · ${dirs[di]}${dimension==="nether"?" · 🔥 Nether":""}`;
