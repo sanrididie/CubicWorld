@@ -1404,17 +1404,48 @@ function makeSteveTexture(base,kind){
   if(kind==="pants"){q.fillStyle="#354d9b";q.fillRect(0,0,64,9);q.fillStyle="#192d70";q.fillRect(5,17,23,47);q.fillRect(36,17,23,47);q.fillStyle="#5268ad";q.fillRect(8,18,5,42);q.fillRect(39,18,5,42);}
   const t=new THREE.CanvasTexture(c);t.magFilter=THREE.NearestFilter;t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;return t;
 }
-function applySkin(){
-  const skin=$("skinColor")?.value||"#c98e68",shirt=$("shirtColor")?.value||"#176b9b",pants=$("pantsColor")?.value||"#263c82";
-  for(const m of [skinHeadMat,shirtMat,pantsMat,armMat])if(m&&m.map)m.map.dispose();
-  skinHeadMat=new THREE.MeshLambertMaterial({map:makeSteveTexture(skin,"head")});
-  shirtMat=new THREE.MeshLambertMaterial({map:makeSteveTexture(shirt,"shirt")});
-  pantsMat=new THREE.MeshLambertMaterial({map:makeSteveTexture(pants,"pants")});
-  armMat=new THREE.MeshLambertMaterial({map:makeSteveTexture(skin,"arm")});
-  shoeMat=new THREE.MeshLambertMaterial({color:0x332b28});
-  const parts=playerAvatar.children;
-  if(parts.length>=7){parts[0].material=skinHeadMat;parts[1].material=shirtMat;parts[2].material=armMat;parts[3].material=armMat;parts[4].material=pantsMat;parts[5].material=pantsMat;parts[6].material=shoeMat;parts[7].material=shoeMat;}
+// 🦸 Skin de Santiago con capa (imágenes que mandó)
+const SKIN_IMG=new Image();SKIN_IMG.src="data:image/png;base64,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";
+const CAPE_IMG=new Image();CAPE_IMG.src="data:image/png;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/4gHYSUNDX1BST0ZJTEUAAQEAAAHIAAAAAAQwAABtbnRyUkdCIFhZWiAH4AABAAEAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAACRyWFlaAAABFAAAABRnWFlaAAABKAAAABRiWFlaAAABPAAAABR3dHB0AAABUAAAABRyVFJDAAABZAAAAChnVFJDAAABZAAAAChiVFJDAAABZAAAAChjcHJ0AAABjAAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAAgAAAAcAHMAUgBHAEJYWVogAAAAAAAAb6IAADj1AAADkFhZWiAAAAAAAABimQAAt4UAABjaWFlaIAAAAAAAACSgAAAPhAAAts9YWVogAAAAAAAA9tYAAQAAAADTLXBhcmEAAAAAAAQAAAACZmYAAPKnAAANWQAAE9AAAApbAAAAAAAAAABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAACAAAAAcAEcAbwBvAGcAbABlACAASQBuAGMALgAgADIAMAAxADb/2wBDAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCwkMEQ8SEhEPERETFhwXExQaFRERGCEYGh0dHx8fExciJCIeJBweHx7/2wBDAQUFBQcGBw4ICA4eFBEUHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh7/wAARCAAgAEADASIAAhEBAxEB/8QAGQAAAwEBAQAAAAAAAAAAAAAAAAYIBwQC/8QALhAAAgIBAwQBAgMJAAAAAAAAAQIDBBEABQYHEiExEwgyFSJBFhc0QlFhYpGy/8QAGQEBAAMBAQAAAAAAAAAAAAAAAAECBAMF/8QAJREAAgEDAgUFAAAAAAAAAAAAAAIBAxExBBIFExQhcUFRYYGh/9oADAMBAAIRAxEAPwDj4zzGKXaHtbnNJaf4jK1kDLSznAcE+e5izZJOM5Of0JXam+bXuXILVjcdt2+/N3hlry10kdYwo7sMwz4IJyf7+snCjum5VtttRUNtlVnkkWOxIs69h/MPtYDAOO3yMgY9+cDquvtNGoLXzxys8SvCsDJGwb/JQPBwDknH9ctn83krwpIZmicl4TTxMttzn48G39G922yHrjsO08fqwUq7NZimaCIR/MorSsUwAD2B0RsEeSqn+Uaqm7VrXac9K7Xhs1rEbRTQyoHSRGGGVlPgggkEH3qDehHIJ4Oo3G97ElKS++7QVjHKAcx2JTXcp6KkLK57QffaxDAHF763aWhyKcJM3KyqL2TBLXUHjXD+Dc6XitHZtkrbY9BLtdrG0VLTRBmkDo81iN5H8xswLN6YIAABnTegXU2Tms+6bLuNmGa7QRJoJmZUmtRMzBiYlAGEYKO5RjEiAgHyyJ9ZsFXbptt5AJZBbloTwGLwUdY2Xt8eCP4h/OTjxgeTlQ+leRtt6uUZ1WE/i1SzTdypLEqPmI+/CMDEoIAxgfb57tcaVN+oZt029vT6EIkRLd7/AJ5LC0aNGtxAq/u16dd3d+wPFMn9fwevn/jXqbpz09mPdNwTi8h8eX2iA+vA9ppo0aAQeVdO+OJttJuNcO2Krer7ztttZKtGCB0SK7C8rhgBgiJZPRyRkDOcF+0aNAZv9R3BLnUHpjZ2jbMtuVadLlSL5VRZWUMrISwxkxu4XJUd3bkgZ1iHQLpJ1K411e4/vO/cYantVIz/AC2Dcqt2A1pkUdscjMctIBnz/r1W+jSxNw0aNGhB/9k=";
+function skinCrop(img,x,y,w,h){
+  const c=document.createElement("canvas");c.width=w*8;c.height=h*8;
+  const q=c.getContext("2d");q.imageSmoothingEnabled=false;
+  if(img.complete&&img.naturalWidth)q.drawImage(img,x,y,w,h,0,0,w*8,h*8);
+  else{q.fillStyle="#888";q.fillRect(0,0,w*8,h*8);img.onload=()=>applySkin()}
+  const t=new THREE.CanvasTexture(c);t.magFilter=THREE.NearestFilter;t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;
+  return new THREE.MeshLambertMaterial({map:t});
 }
+function partMats(x,y,w,h,d){
+  // orden BoxGeometry: derecha, izquierda, arriba, abajo, frente, atrás
+  return [skinCrop(SKIN_IMG,x+d,y+d,d,h),skinCrop(SKIN_IMG,x+d+w,y+d,d,h),
+    skinCrop(SKIN_IMG,x+d,y,w,d),skinCrop(SKIN_IMG,x+d+w,y,w,d),
+    skinCrop(SKIN_IMG,x+d,y+d,w,h),skinCrop(SKIN_IMG,x+d+w+d,y+d,w,h)];
+}
+let capeMesh=null;
+function applySkin(){
+  const parts=playerAvatar.children;
+  if(parts.length>=8){
+    parts[0].material=partMats(0,0,8,8,8);        // cabeza
+    parts[1].material=partMats(16,16,8,12,4);     // torso
+    parts[2].material=partMats(40,16,4,12,4);     // brazo
+    parts[3].material=partMats(40,16,4,12,4);
+    parts[4].material=partMats(0,16,4,12,4);      // pierna
+    parts[5].material=partMats(0,16,4,12,4);
+    parts[6].material=parts[4].material;
+    parts[7].material=parts[5].material;
+  }
+  if(!capeMesh){
+    capeMesh=new THREE.Mesh(new THREE.BoxGeometry(.54,1.05,.05),
+      skinCrop(CAPE_IMG,1,1,10,16));
+    capeMesh.position.set(0,.78,.2);
+    capeMesh.rotation.x=.12;
+    playerAvatar.add(capeMesh);
+  }else capeMesh.material=skinCrop(CAPE_IMG,1,1,10,16);
+}
+setInterval(()=>{
+  if(capeMesh&&playerAvatar.visible)
+    capeMesh.rotation.x=.12+Math.sin(performance.now()/280)*.07+(sprinting?.22:0);
+},90);
 function avatarPart(w,h,d,mat,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);playerAvatar.add(m);return m}
 avatarPart(.5,.5,.5,skinHeadMat,0,1.48,0);
 avatarPart(.5,.75,.27,shirtMat,0,.86,0);
