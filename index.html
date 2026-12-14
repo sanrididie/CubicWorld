@@ -2394,11 +2394,22 @@ function refresh(){
   const hasTorchSelected=blk===TORCH;
   handTorch.visible=playing&&hasTorchSelected&&!shielding&&!spec;
   nvFx.classList.toggle("on",playing&&spec);
+  if(!cre&&!spec){
+    // Lo que agarras aparece solo en la barra
+    for(let b=1;b<=ITEM_COUNT;b++){
+      if(inv[b]>0&&!hot.includes(b)){
+        const empty=hot.findIndex(h=>!(inv[h]>0));
+        if(empty>=0)hot[empty]=b;
+      }
+    }
+  }
   for(let i=0;i<8;i++){
     const c=bar.children[i],b=hot[i];
-    c.style.backgroundImage=`url(${itemIconURL(b)})`;
-    c.firstChild.textContent=cre?"∞":spec?"—":inv[b];
-    c.classList.toggle("on",i==hs);
+    const has=cre||spec||inv[b]>0;
+    c.style.backgroundImage=has?`url(${itemIconURL(b)})`:"none";
+    c.style.backgroundColor=has?"":"rgba(0,0,0,.35)";
+    c.firstChild.textContent=cre?"∞":spec?"—":has?inv[b]:"";
+    c.classList.toggle("on",i==hs&&has);
   }
   for(let b=1;b<=ITEM_COUNT;b++){const c=sl.children[b-1];c.querySelector(".cnt").textContent=cre?"∞":spec?"—":inv[b];c.classList.toggle("on",b==blk)}
   const modeLabel=spec?"Espectador (Visión Nocturna)":cre?"Creativo":"Supervivencia";
