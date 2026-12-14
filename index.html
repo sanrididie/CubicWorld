@@ -17,7 +17,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;filter:sa
 #ultra-fx.on{opacity:1}
 #ultra-bloom{position:fixed;inset:-3%;pointer-events:none;z-index:2;opacity:0;mix-blend-mode:screen;background:radial-gradient(circle at 50% 12%,rgba(255,246,210,.07),transparent 32%);filter:blur(13px);transition:opacity .3s}
 #ultra-bloom.on{opacity:1}
-#fps{position:fixed;right:calc(14px + env(safe-area-inset-right,0px));top:calc(14px + env(safe-area-inset-top,0px));z-index:8;display:none;padding:5px 8px;border:1px solid rgba(255,255,255,.35);border-radius:6px;background:rgba(0,0,0,.55);color:#9cff9c;font:700 12px ui-monospace,monospace;text-shadow:0 1px 2px #000;pointer-events:none}
+#fps{position:fixed;right:calc(14px + env(safe-area-inset-right,0px));top:calc(64px + env(safe-area-inset-top,0px));z-index:8;display:none;padding:5px 8px;border:1px solid rgba(255,255,255,.35);border-radius:6px;background:rgba(0,0,0,.55);color:#9cff9c;font:700 12px ui-monospace,monospace;text-shadow:0 1px 2px #000;pointer-events:none}
 body.ultra-graphics canvas{filter:saturate(1.62) contrast(1.23) brightness(1.08)}
 body.epic-shaders canvas{filter:none!important}
 .epic-choice{background:linear-gradient(180deg,#b7791f,#7c4a03)!important;border-color:#ffe08a!important;color:#fff8dc!important;font-size:17px!important;box-shadow:inset 0 -3px 0 #4d2c00,0 0 18px rgba(255,190,60,.55)!important;text-shadow:0 2px 3px rgba(0,0,0,.7)}
@@ -42,7 +42,7 @@ background:radial-gradient(circle at center,rgba(220,25,25,0) 48%,rgba(220,25,25
 #cross{position:fixed;left:50%;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;pointer-events:none}
 #cross:before,#cross:after{content:"";position:absolute;background:#fff;mix-blend-mode:difference}
 #cross:before{left:8px;top:0;width:2px;height:18px}#cross:after{top:8px;left:0;height:2px;width:18px}
-#hud{position:fixed;left:calc(14px + env(safe-area-inset-left,0px));top:calc(14px + env(safe-area-inset-top,0px));font-size:13px;font-weight:600;text-shadow:0 2px 3px #000;pointer-events:none}
+#hud{position:fixed;left:calc(150px + env(safe-area-inset-left,0px));top:calc(18px + env(safe-area-inset-top,0px));font-size:13px;font-weight:600;text-shadow:0 2px 3px #000;pointer-events:none}
 #toast{position:fixed;left:50%;top:calc(52px + env(safe-area-inset-top,0px));transform:translateX(-50%);background:rgba(15,20,30,.82);border:1px solid rgba(255,255,255,.35);padding:6px 12px;border-radius:10px;font-size:13px;font-weight:700;opacity:0;transition:opacity .2s;pointer-events:none;z-index:12;text-shadow:0 1px 2px #000}
 #toast.show{opacity:1}
 #minebar{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:150px;height:8px;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.5);border-radius:5px;opacity:0;transition:opacity .15s;pointer-events:none;z-index:12;overflow:hidden}
@@ -179,6 +179,10 @@ button,input,select{font:inherit}
 <option value="rendimiento">⚡ Rendimiento</option><option value="bajo">🔋 Bajo</option><option value="medio">⚖️ Medio</option><option value="alto">🔥 Alto</option><option value="ultra">💎 Ultra</option></select></label>
 <label style="display:block;text-align:left;font-size:13px">✧ Shaders <select id="pauseShaderSelect" style="width:100%">
 <option value="realista">🌍 ULTRA REALISTA</option><option value="rtx">📸 FOTORREALISTA RTX</option><option value="amanecer">🌅 AMANECER DORADO</option><option value="oceano">🌊 OCÉANO CRISTAL</option><option value="noche">🌌 NOCHE ESTRELLADA REAL</option><option value="pelicula">🎬 ATARDECER DE PELÍCULA</option><option value="epic">🔥 ÉPICO</option><option value="off">☁️ Sin shaders</option><option value="bsl">🌅 BSL</option><option value="cinematic">🌇 BSL Cinemático</option><option value="complementary">🌄 Complementary</option><option value="vibrant">✨ Vibrant</option><option value="ultra">💎 Ultra</option></select></label>
+<button id="pausePetBtn">🐶 Llamar a mi perrito</button>
+<button id="pausePhotoBtn">📸 Foto de mi mundo</button>
+<button id="pauseWeatherBtn">🌤️ Cambiar clima</button>
+<button id="pauseAchBtn">🏆 Mis logros</button>
 <button id="pauseExportBtn">📤 Exportar mundo (respaldo)</button>
 <button id="pauseMultiBtn">🌐 Multijugador</button><button id="pauseShadersBtn">✧ Shaders</button><button id="pauseExitBtn">🏠 Guardar y volver al menú</button></div></div>
 <div id="pauseShadersOverlay"><div class="overlay-panel"><h2>✧ Shaders</h2><p>Elige el estilo visual para tu mundo. Se aplica al instante.</p>
@@ -3598,6 +3602,91 @@ setInterval(()=>{try{
   if(mpConnected)mpSend({t:"ping"});
 }catch(e){}},15000);
 addEventListener("online",()=>{try{mpHostOnline=false;mpEnsureHost()}catch(e){}});
+// ===== Novedades v2.5: perrito, foto, clima y logros =====
+let pet=null,petOn=false;
+function buildPet(){
+  const g=new THREE.Group();
+  const fur=new THREE.MeshLambertMaterial({color:0xd9a066});
+  const dark=new THREE.MeshLambertMaterial({color:0x8a5a2b});
+  const body=new THREE.Mesh(new THREE.BoxGeometry(.85,.55,.5),fur);body.position.y=.55;
+  const head=new THREE.Mesh(new THREE.BoxGeometry(.48,.48,.48),fur);head.position.set(.62,.82,0);
+  const snout=new THREE.Mesh(new THREE.BoxGeometry(.3,.26,.3),
+    new THREE.MeshLambertMaterial({color:0xf2d5ae}));snout.position.set(.95,.72,0);
+  const earL=new THREE.Mesh(new THREE.BoxGeometry(.16,.4,.1),dark);earL.position.set(.5,1.05,.24);
+  const earR=earL.clone();earR.position.z=-.24;
+  const tail=new THREE.Mesh(new THREE.BoxGeometry(.5,.14,.14),fur);
+  tail.position.set(-.62,.78,0);tail.rotation.z=.7;
+  const collar=new THREE.Mesh(new THREE.BoxGeometry(.2,.56,.56),
+    new THREE.MeshLambertMaterial({color:0xff3b30}));collar.position.set(.4,.82,0);
+  [body,head,snout,earL,earR,tail,collar].forEach(m=>{m.castShadow=true;g.add(m)});
+  [[.3,.18],[.3,-.18],[-.3,.18],[-.3,-.18]].forEach(([lx,lz])=>{
+    const leg=new THREE.Mesh(new THREE.BoxGeometry(.18,.42,.18),fur);
+    leg.position.set(lx,.21,lz);g.add(leg)});
+  g.userData={tail};
+  return g;
+}
+$("pausePetBtn").onclick=()=>{
+  petOn=!petOn;
+  if(petOn){
+    if(!pet){pet=buildPet();scene.add(pet)}
+    pet.visible=true;
+    pet.position.set(P.x+2,P.y,P.z+2);
+    showToast("🐶 ¡Tu perrito vino contigo!");
+  }else{
+    if(pet)pet.visible=false;
+    showToast("🐶 Tu perrito se fue a dormir");
+  }
+  $("pauseOverlay").classList.remove("open");
+};
+setInterval(()=>{
+  if(!petOn||!pet||!playing)return;
+  const dx=P.x-pet.position.x,dz=P.z-pet.position.z;
+  const dist=Math.hypot(dx,dz);
+  if(dist>26){pet.position.set(P.x+2,P.y,P.z+2);return}
+  if(dist>2.4){
+    const sp=Math.min(9,dist*1.6);
+    pet.position.x+=dx/dist*sp*.1;
+    pet.position.z+=dz/dist*sp*.1;
+    pet.rotation.y=Math.atan2(dx,dz)-Math.PI/2;
+  }
+  pet.position.y+=(P.y-pet.position.y)*.18;
+  pet.userData.tail.rotation.y=Math.sin(performance.now()/90)*.7;
+},100);
+$("pausePhotoBtn").onclick=()=>{
+  $("pauseOverlay").classList.remove("open");
+  setTimeout(()=>{
+    try{
+      const a=document.createElement("a");
+      a.download="CubicWorld-Santiago.png";
+      a.href=rd.domElement.toDataURL("image/png");
+      a.click();showToast("📸 ¡Foto guardada!");
+    }catch(e){showToast("📸 Haz captura con tu teléfono")}
+  },350);
+};
+const WEATHERS=["clear","rain","storm"];let weatherIdx=0;
+$("pauseWeatherBtn").onclick=()=>{
+  weatherIdx=(weatherIdx+1)%WEATHERS.length;
+  setWeather(WEATHERS[weatherIdx]);
+  $("pauseOverlay").classList.remove("open");
+};
+function achievements(){
+  let done={};
+  try{done=JSON.parse(localStorage.getItem("cubos:ach")||"{}")}catch(e){}
+  const list=[
+    ["primeros-pasos","👣 Primeros pasos",true],
+    ["alto","🦅 Muy alto (altura 40+)",P.y>40],
+    ["explorador","🧭 Explorador (lejos del centro)",Math.hypot(P.x-512,P.z-512)>180],
+    ["nivel","⭐ Nivel 5",P.level>=5],
+    ["perrito","🐶 Mejor amigo (llama a tu perrito)",petOn]
+  ];
+  list.forEach(([id,name,ok])=>{
+    if(ok&&!done[id]){done[id]=1;showToast("🏆 ¡Logro! "+name)}
+  });
+  try{localStorage.setItem("cubos:ach",JSON.stringify(done))}catch(e){}
+  return list.map(([id,name])=>(done[id]?"✅ ":"⬜ ")+name).join("\n");
+}
+setInterval(()=>{if(playing)achievements()},4000);
+$("pauseAchBtn").onclick=()=>{alert("🏆 Logros de Santiago\n\n"+achievements())};
 $("mpHostBtn").onclick=async()=>{
   if(!cur){mpStatus("⚠️ Primero entra a tu mundo y luego crea la partida desde pausa");return}
   try{
