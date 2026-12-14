@@ -179,6 +179,12 @@ button,input,select{font:inherit}
 <option value="rendimiento">⚡ Rendimiento</option><option value="bajo">🔋 Bajo</option><option value="medio">⚖️ Medio</option><option value="alto">🔥 Alto</option><option value="ultra">💎 Ultra</option></select></label>
 <label style="display:block;text-align:left;font-size:13px">✧ Shaders <select id="pauseShaderSelect" style="width:100%">
 <option value="realista">🌍 ULTRA REALISTA</option><option value="rtx">📸 FOTORREALISTA RTX</option><option value="amanecer">🌅 AMANECER DORADO</option><option value="oceano">🌊 OCÉANO CRISTAL</option><option value="noche">🌌 NOCHE ESTRELLADA REAL</option><option value="pelicula">🎬 ATARDECER DE PELÍCULA</option><option value="epic">🔥 ÉPICO</option><option value="off">☁️ Sin shaders</option><option value="bsl">🌅 BSL</option><option value="cinematic">🌇 BSL Cinemático</option><option value="complementary">🌄 Complementary</option><option value="vibrant">✨ Vibrant</option><option value="ultra">💎 Ultra</option></select></label>
+<button id="pauseHomeBtn">🏠 Volver a mi casa</button>
+<button id="pauseSetHomeBtn">📍 Marcar aquí mi casa</button>
+<button id="pauseFireBtn">🎆 Fuegos artificiales</button>
+<button id="pauseLampBtn">🔦 Linterna</button>
+<button id="pauseMissionBtn">🎯 Misión del día</button>
+<button id="pauseHideBtn">🙈 Ocultar botones (foto limpia)</button>
 <button id="pausePetBtn">🐶 Llamar a mi perrito</button>
 <button id="pausePhotoBtn">📸 Foto de mi mundo</button>
 <button id="pauseWeatherBtn">🌤️ Cambiar clima</button>
@@ -3687,6 +3693,75 @@ function achievements(){
 }
 setInterval(()=>{if(playing)achievements()},4000);
 $("pauseAchBtn").onclick=()=>{alert("🏆 Logros de Santiago\n\n"+achievements())};
+// ===== Novedades v2.6: casa, fuegos, linterna, misión =====
+$("pauseSetHomeBtn").onclick=()=>{
+  try{localStorage.setItem("cubos:home",JSON.stringify([P.x,P.y,P.z]))}catch(e){}
+  showToast("📍 ¡Aquí es tu casa ahora!");
+  $("pauseOverlay").classList.remove("open");
+};
+$("pauseHomeBtn").onclick=()=>{
+  let home=null;
+  try{home=JSON.parse(localStorage.getItem("cubos:home"))}catch(e){}
+  if(home){P.x=home[0];P.y=home[1]+1;P.z=home[2];showToast("🏠 ¡Ya estás en casa!")}
+  else showToast("📍 Primero marca tu casa con «Marcar aquí mi casa»");
+  $("pauseOverlay").classList.remove("open");
+};
+let fireworks=[];
+$("pauseFireBtn").onclick=()=>{
+  $("pauseOverlay").classList.remove("open");
+  const colors=[0xff3b30,0xffd84a,0x00e5ff,0xff6b9d,0x7CFC00,0xa55eea];
+  for(let burst=0;burst<5;burst++){
+    setTimeout(()=>{
+      const cx=P.x+(Math.random()-.5)*30,cy=P.y+22+Math.random()*12,cz=P.z+(Math.random()-.5)*30;
+      const color=colors[Math.floor(Math.random()*colors.length)];
+      for(let i=0;i<70;i++){
+        const m=new THREE.Mesh(new THREE.BoxGeometry(.22,.22,.22),
+          new THREE.MeshBasicMaterial({color}));
+        m.position.set(cx,cy,cz);scene.add(m);
+        const a=Math.random()*Math.PI*2,b=Math.acos(2*Math.random()-1),sp=7+Math.random()*7;
+        fireworks.push({m,vx:Math.sin(b)*Math.cos(a)*sp,vy:Math.cos(b)*sp,vz:Math.sin(b)*Math.sin(a)*sp,life:1.6});
+      }
+      showToast("🎆 ¡Boom!");
+    },burst*450);
+  }
+};
+setInterval(()=>{
+  fireworks=fireworks.filter(f=>{
+    f.life-=.05;f.vy-=.35;
+    f.m.position.x+=f.vx*.05;f.m.position.y+=f.vy*.05;f.m.position.z+=f.vz*.05;
+    f.m.scale.setScalar(Math.max(.1,f.life));
+    if(f.life<=0){scene.remove(f.m);return false}
+    return true;
+  });
+},50);
+let lamp=null,lampOn=false;
+$("pauseLampBtn").onclick=()=>{
+  lampOn=!lampOn;
+  if(lampOn&&!lamp){lamp=new THREE.PointLight(0xffe6b0,1.6,26);scene.add(lamp)}
+  if(lamp)lamp.visible=lampOn;
+  showToast(lampOn?"🔦 Linterna encendida":"🔦 Linterna apagada");
+  $("pauseOverlay").classList.remove("open");
+};
+setInterval(()=>{if(lampOn&&lamp&&playing)lamp.position.set(P.x,P.y+2,P.z)},80);
+const MISSIONS=[
+  "⛏️ Rompe 20 bloques","🌳 Planta tu casa cerca de un lago",
+  "🦅 Vuela lo más alto que puedas","🐶 Pasea con tu perrito",
+  "🌅 Mira un atardecer completo","🏠 Marca tu casa y vuelve a ella",
+  "🎆 Lanza fuegos artificiales de noche","📸 Toma una foto de tu mundo",
+  "🧭 Explora lejos del centro","🌧️ Juega bajo la lluvia"
+];
+$("pauseMissionBtn").onclick=()=>{
+  const day=Math.floor(Date.now()/86400000);
+  alert("🎯 Misión del día\n\n"+MISSIONS[day%MISSIONS.length]+"\n\n¡Tú puedes, Santiago! 👑");
+};
+let hudHidden=false;
+$("pauseHideBtn").onclick=()=>{
+  hudHidden=!hudHidden;
+  document.querySelectorAll("#hud,#fps,#pauseBtn,.touch-btn,#hotbar,#minimapWrap")
+    .forEach(el=>el.style.visibility=hudHidden?"hidden":"visible");
+  $("pauseOverlay").classList.remove("open");
+  showToast(hudHidden?"🙈 Botones ocultos. Pausa para volver":"👀 Botones de vuelta");
+};
 $("mpHostBtn").onclick=async()=>{
   if(!cur){mpStatus("⚠️ Primero entra a tu mundo y luego crea la partida desde pausa");return}
   try{
